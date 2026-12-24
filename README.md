@@ -24,7 +24,7 @@ Demand is almost always lowest at night: the manager is right on that. But in th
 ## The recommendation
 
 - **April to September:** run the flexible machines from 1 to 4 pm. No night shift needed.
-- **October to March:** the afternoon and the night are close (44,667 and 42,392 MW). The night only wins if the saving is higher than the cost of night work.
+- **October to March:** the afternoon and the night are close (44,667 and 42,392 MW). The night only wins if the saving is higher than the cost of night work. **Check the noise first:** if people live nearby, night work may need soundproofing, or may not be possible.
 - **All year:** nothing flexible from 6 to 9 pm.
 
 This fits the reform of off-peak hours under way in France until 2027, which moves some off-peak hours to between 11 am and 5 pm.
