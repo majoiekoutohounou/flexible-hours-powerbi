@@ -1,0 +1,36 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
+  "name": "note",
+  "position": {
+    "x": 24,
+    "y": 524,
+    "z": 7,
+    "width": 1232,
+    "height": 160,
+    "tabOrder": 7
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "Do not read the verified months as forecast errors. Verified figures replace live figures after some weeks, and they are higher. The forecast is made for the live measure, so its error is judged on live data only. The alert compares days with each other, so this step matters less.",
+                    "textStyle": {
+                      "fontSize": "14pt"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

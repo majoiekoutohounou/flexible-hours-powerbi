@@ -1,0 +1,202 @@
+{
+ "days": {
+  "OK": 719,
+  "Clock change: same time twice": 2,
+  "Values missing": 1,
+  "Day in progress": 1
+ },
+ "refused": [
+  [
+   "2025-03-30",
+   "Clock change: same time twice"
+  ],
+  [
+   "2026-01-01",
+   "Values missing"
+  ],
+  [
+   "2026-03-29",
+   "Clock change: same time twice"
+  ],
+  [
+   "2026-12-24",
+   "Day in progress"
+  ]
+ ],
+ "last_ok": "2026-12-23",
+ "afternoon_best_demand_only": 1.0,
+ "afternoon_best": 56.3,
+ "summer": 74.0,
+ "winter": 38.0,
+ "live_error_pct": 1.53,
+ "alert_line": 71220,
+ "alert_days": 72,
+ "justified": 60,
+ "today_forecast_peak": 61200,
+ "gap_by_month": [
+  [
+   "2025-01",
+   "Verified",
+   319
+  ],
+  [
+   "2025-02",
+   "Verified",
+   706
+  ],
+  [
+   "2025-03",
+   "Verified",
+   789
+  ],
+  [
+   "2025-04",
+   "Verified",
+   1519
+  ],
+  [
+   "2025-05",
+   "Verified",
+   1706
+  ],
+  [
+   "2025-06",
+   "Verified",
+   879
+  ],
+  [
+   "2025-07",
+   "Verified",
+   887
+  ],
+  [
+   "2025-08",
+   "Verified",
+   801
+  ],
+  [
+   "2025-09",
+   "Verified",
+   938
+  ],
+  [
+   "2025-10",
+   "Verified",
+   1005
+  ],
+  [
+   "2025-11",
+   "Verified",
+   1075
+  ],
+  [
+   "2025-12",
+   "Verified",
+   1039
+  ],
+  [
+   "2026-01",
+   "Verified",
+   647
+  ],
+  [
+   "2026-02",
+   "Verified",
+   1224
+  ],
+  [
+   "2026-03",
+   "Verified",
+   1343
+  ],
+  [
+   "2026-04",
+   "Verified",
+   1479
+  ],
+  [
+   "2026-05",
+   "Verified",
+   1658
+  ],
+  [
+   "2026-06",
+   "Verified",
+   1532
+  ],
+  [
+   "2026-07",
+   "Verified",
+   1294
+  ],
+  [
+   "2026-08",
+   "Verified",
+   1095
+  ],
+  [
+   "2026-09",
+   "Verified",
+   657
+  ],
+  [
+   "2026-10",
+   "Verified",
+   556
+  ],
+  [
+   "2026-11",
+   "Live",
+   -167
+  ],
+  [
+   "2026-12",
+   "Live",
+   -331
+  ]
+ ],
+ "slots": [
+  [
+   "winter",
+   "afternoon",
+   44666.9,
+   60292.7,
+   23.6
+  ],
+  [
+   "winter",
+   "evening",
+   53483.7,
+   61322.6,
+   29.9
+  ],
+  [
+   "winter",
+   "night",
+   42391.6,
+   49597.2,
+   23.4
+  ],
+  [
+   "summer",
+   "afternoon",
+   30254.1,
+   49478.7,
+   8.7
+  ],
+  [
+   "summer",
+   "evening",
+   37064.3,
+   46959.6,
+   14.8
+  ],
+  [
+   "summer",
+   "night",
+   31728.0,
+   36189.4,
+   13.0
+  ]
+ ]
+}

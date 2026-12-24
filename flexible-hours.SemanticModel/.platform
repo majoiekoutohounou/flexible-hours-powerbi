@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "flexible-hours"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "b907f86f-74fa-5741-a24f-4657e8b0e997"
+  }
+}

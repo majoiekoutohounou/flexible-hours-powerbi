@@ -1,0 +1,224 @@
+table Hours
+	lineageTag: 3b41298f-85e4-58e5-8287-bb24cf63935b
+
+	/// MW, average of the selected hours.
+	measure 'Demand' = AVERAGE(Hours[demand_mw])
+		formatString: #,0
+		lineageTag: 487dc5e2-3629-5cdd-ad3b-0e7775d397ab
+
+	/// MW. Demand minus wind and solar: what the other power plants must supply.
+	measure 'Left to cover' = AVERAGE(Hours[left_mw])
+		formatString: #,0
+		lineageTag: 4814ec81-d3a3-5e2a-8de3-d4f30ecefd2f
+
+	/// g per kWh, average and not marginal.
+	measure 'CO2 per kWh' = AVERAGE(Hours[co2_g])
+		formatString: 0
+		lineageTag: d45eb849-6702-59e3-a51b-83aaaad3e898
+
+	/// Blank outside the three slots compared.
+	measure 'Slot, MW left to cover' = IF(HASONEVALUE(Hours[slot]) && NOT ISBLANK(SELECTEDVALUE(Hours[slot])), [Left to cover])
+		formatString: #,0
+		lineageTag: c2727091-840a-5433-a9f3-244b3ac0655e
+
+	measure 'Slot, MW of demand' = IF(HASONEVALUE(Hours[slot]) && NOT ISBLANK(SELECTEDVALUE(Hours[slot])), [Demand])
+		formatString: #,0
+		lineageTag: 561ff8f4-9c82-56df-a758-40cd39c726f8
+
+	measure 'Slot, g of CO2 per kWh' = IF(HASONEVALUE(Hours[slot]) && NOT ISBLANK(SELECTEDVALUE(Hours[slot])), [CO2 per kWh])
+		formatString: 0
+		lineageTag: 54edb5e7-1083-5405-bd3e-5887079f948f
+
+	measure 'Demand, summer' = CALCULATE([Demand], Days[season] = "April to September")
+		formatString: #,0
+		lineageTag: f6148a5e-86fa-586b-9036-c79d6e022a5e
+
+	measure 'Left to cover, summer' = CALCULATE([Left to cover], Days[season] = "April to September")
+		formatString: #,0
+		lineageTag: 47a3b9d8-b21c-54c3-8d7e-33daeabc55c6
+
+	measure 'Demand, winter' = CALCULATE([Demand], Days[season] = "October to March")
+		formatString: #,0
+		lineageTag: c2da9e63-c111-5a11-8022-438b283c0291
+
+	measure 'Left to cover, winter' = CALCULATE([Left to cover], Days[season] = "October to March")
+		formatString: #,0
+		lineageTag: 9b7f47ca-cfaf-55b5-9090-b292a0a9ff3e
+
+	/// Only these days are used.
+	measure 'Complete days' = CALCULATE(COUNTROWS(Days), KEEPFILTERS(Days[status] = "OK"))
+		formatString: #,0
+		lineageTag: 3e65642d-7945-5b11-8d30-eb68179f4e57
+
+	/// Share of days when the best 3 hours start between 10 am and 4 pm, after wind and solar.
+	measure 'Afternoon is best' = DIVIDE(CALCULATE([Complete days], Days[best_real] = "Afternoon"), [Complete days])
+		formatString: 0%
+		lineageTag: c75d81d0-fcae-5fc8-b443-8ac3d7fb42f4
+
+	/// Same question with total demand: the misleading view.
+	measure 'Afternoon is best, demand only' = DIVIDE(CALCULATE([Complete days], Days[best_naive] = "Afternoon"), [Complete days])
+		formatString: 0%
+		lineageTag: 5b7d8779-f1d3-57ad-8fb8-eaeaf8f93727
+
+	measure 'Afternoon is best, summer' = CALCULATE([Afternoon is best], Days[season] = "April to September")
+		formatString: 0%
+		lineageTag: e2fdf870-b99b-54a5-90a9-e4d03ee358e7
+
+	measure 'Afternoon is best, winter' = CALCULATE([Afternoon is best], Days[season] = "October to March")
+		formatString: 0%
+		lineageTag: f57cb6d4-3cf4-5949-b596-342abddad258
+
+	measure 'Key message' =
+			VAR _s = [Afternoon is best, summer]
+			VAR _w = [Afternoon is best, winter]
+			RETURN "The afternoon is the best time to run machines on " & FORMAT(_s, "0%", "en-US") & " of days from April to September, and on " & FORMAT(_w, "0%", "en-US") & " in winter."
+		lineageTag: e705bc14-067e-55b1-a3b0-1ea2291b8685
+
+	/// MW. Real demand minus the forecast made the day before.
+	measure 'Gap to forecast' = AVERAGE(Hours[gap_mw])
+		formatString: +#,0;-#,0;0
+		lineageTag: fa44a3b0-02ce-5c23-9069-90378677ce52
+
+	measure 'Gap to forecast, live data' = CALCULATE([Gap to forecast], KEEPFILTERS(Days[nature] = "Live"))
+		formatString: +#,0;-#,0;0
+		lineageTag: 57cb996a-d678-5c96-9d05-6d8f5601e7ef
+
+	/// Includes a change of measuring method: not a forecast error.
+	measure 'Gap to forecast, verified data' = CALCULATE([Gap to forecast], KEEPFILTERS(Days[nature] = "Verified"))
+		formatString: +#,0;-#,0;0
+		lineageTag: 6c179cfd-edba-55b2-b85c-e5e5655abd25
+
+	/// Live data only, because the forecast aims at the live measure.
+	measure 'Average error, live data' = CALCULATE(DIVIDE(SUMX(Hours, ABS(Hours[gap_mw])), SUM(Hours[demand_mw])), Days[nature] = "Live")
+		formatString: 0.0%
+		lineageTag: 7aa6880a-4d01-58a3-a79c-d5c95f753e60
+
+	/// The 10% of days with the highest forecast peak are above this line.
+	measure 'Alert line' = CALCULATE(PERCENTILE.INC(Days[forecast_peak_mw], 0.9), REMOVEFILTERS(Days), Days[status] = "OK")
+		formatString: #,0
+		lineageTag: b5fc7363-001d-5cf7-8895-673f781923aa
+
+	measure 'Alert days' =
+			VAR _line = [Alert line]
+			RETURN CALCULATE([Complete days], KEEPFILTERS(Days[forecast_peak_mw] >= _line))
+		formatString: #,0
+		lineageTag: 0562e104-6462-5a34-bff7-803055dd0292
+
+	/// Alert days that were really among the 10% highest peaks.
+	measure 'Justified alerts' =
+			VAR _line = [Alert line]
+			VAR _real = CALCULATE(PERCENTILE.INC(Days[peak_mw], 0.9), REMOVEFILTERS(Days), Days[status] = "OK")
+			RETURN CALCULATE([Complete days], KEEPFILTERS(Days[forecast_peak_mw] >= _line), KEEPFILTERS(Days[peak_mw] >= _real))
+		formatString: #,0
+		lineageTag: 375a6105-146a-54f3-a9db-435bccfa7b5e
+
+	measure 'Share of alerts justified' = DIVIDE([Justified alerts], [Alert days])
+		formatString: 0%
+		lineageTag: 2e88c838-f33b-5e98-b69f-99db74d801b1
+
+	measure 'Today' =
+			VAR _day = CALCULATE(MAX(Days[date]), REMOVEFILTERS(Days))
+			VAR _peak = CALCULATE(MAX(Days[forecast_peak_mw]), REMOVEFILTERS(Days), Days[date] = _day)
+			VAR _line = [Alert line]
+			RETURN FORMAT(_day, "d mmmm yyyy", "en-US") & ": forecast peak " & FORMAT(_peak, "#,0", "en-US") & " MW. " & IF(_peak >= _line, "ALERT: avoid 6 to 9 pm.", "No alert (line: " & FORMAT(_line, "#,0", "en-US") & " MW).")
+		lineageTag: f5fc5344-833f-5049-92f8-63379f6aac70
+
+	measure 'Days in this status' = COUNTROWS(Days)
+		formatString: #,0
+		lineageTag: d4fe685a-e45f-55e3-8c02-317b7561e324
+
+	measure 'First day' = MIN(Days[date])
+		formatString: dd/mm/yyyy
+		lineageTag: d54d629f-5df1-5770-bee6-12af2a06ae4d
+
+	measure 'Last day' = MAX(Days[date])
+		formatString: dd/mm/yyyy
+		lineageTag: 290ac0e3-a044-5182-82e0-db66ff6c0117
+
+	/// Blank for complete days, so that only the refused days are listed. 48 expected.
+	measure 'Values received' = IF(HASONEVALUE(Days[date]) && SELECTEDVALUE(Days[status]) <> "OK", SUM(Days[received]))
+		formatString: #,0
+		lineageTag: 4d4e9f1a-5169-575a-8ce1-f23cd5def977
+
+	measure 'Data status' =
+			VAR _all = COUNTROWS(ALL(Days))
+			VAR _ok = CALCULATE([Complete days], REMOVEFILTERS(Days))
+			RETURN _all & " days read, " & _ok & " used, " & (_all - _ok) & " left out. Data up to " & FORMAT(CALCULATE(MAX(Days[date]), REMOVEFILTERS(Days), Days[status] = "OK"), "d mmmm yyyy", "en-US") & "."
+		lineageTag: 42555e4f-9efe-5533-b02b-a74b831e41a9
+
+	column date
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		lineageTag: 0fc380ee-3b00-5684-9ada-09888f288322
+		summarizeBy: none
+		sourceColumn: date
+
+	column hour
+		dataType: int64
+		formatString: #,0
+		lineageTag: c6f2d678-6199-5ba6-a7e3-56df083c6cac
+		summarizeBy: none
+		sourceColumn: hour
+
+	column nature
+		dataType: string
+		isHidden
+		lineageTag: b5deee4b-feb2-5322-a2de-0e7903db3e96
+		summarizeBy: none
+		sourceColumn: nature
+
+	column slot
+		dataType: string
+		lineageTag: a8ca7d1f-4f61-5243-863c-c800b70534a5
+		summarizeBy: none
+		sourceColumn: slot
+
+	column demand_mw
+		dataType: double
+		isHidden
+		formatString: #,0
+		lineageTag: 190583d5-5ab0-5061-b079-438954247c9e
+		summarizeBy: none
+		sourceColumn: demand_mw
+
+	column left_mw
+		dataType: double
+		isHidden
+		formatString: #,0
+		lineageTag: 72e40bb8-b5fc-5e2b-a5f1-67608a324151
+		summarizeBy: none
+		sourceColumn: left_mw
+
+	column gap_mw
+		dataType: double
+		isHidden
+		formatString: #,0
+		lineageTag: 0503d946-1cb3-5cf7-9cf2-a26873fe2b02
+		summarizeBy: none
+		sourceColumn: gap_mw
+
+	column co2_g
+		dataType: double
+		isHidden
+		formatString: #,0
+		lineageTag: 78992917-6d3a-5b08-8273-5a091da5ea67
+		summarizeBy: none
+		sourceColumn: co2_g
+
+	partition Hours = m
+		mode: import
+		source =
+				let
+				    GoodDays = List.Buffer(Table.SelectRows(Days, each [status] = "OK")[date]),
+				    Good = Table.SelectRows(HalfHours, each List.Contains(GoodDays, [date])),
+				    Left = Table.AddColumn(Good, "left_mw", each [demand_mw] - [renewable_mw], type number),
+				    Gap = Table.AddColumn(Left, "gap_mw", each [demand_mw] - [forecast_mw], type number),
+				    Slot = Table.AddColumn(Gap, "slot", each
+				        if [hour] >= 18 and [hour] <= 20 then "Evening, 6 to 9 pm"
+				        else if [hour] >= 3 and [hour] <= 5 then "Night, 3 to 6 am"
+				        else if [hour] >= 13 and [hour] <= 15 then "Afternoon, 1 to 4 pm"
+				        else null, type text),
+				    Result = Table.SelectColumns(Slot, {"date", "hour", "nature", "slot", "demand_mw", "left_mw", "gap_mw", "co2_g"})
+				in
+				    Result

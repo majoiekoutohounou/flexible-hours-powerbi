@@ -1,0 +1,127 @@
+table Days
+	lineageTag: b1458cb4-a325-571d-a088-7a8f397b20e0
+
+	column date
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 0fc380ee-3b00-5684-9ada-09888f288322
+		summarizeBy: none
+		sourceColumn: date
+		isKey
+
+	column status
+		dataType: string
+		lineageTag: 08a974cb-1c20-52ab-9668-6658b07ec24a
+		summarizeBy: none
+		sourceColumn: status
+
+	column received
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: cb711165-71c8-5934-9d61-2563a6b08d84
+		summarizeBy: none
+		sourceColumn: received
+
+	column nature
+		dataType: string
+		lineageTag: b5deee4b-feb2-5322-a2de-0e7903db3e96
+		summarizeBy: none
+		sourceColumn: nature
+
+	column peak_mw
+		dataType: double
+		formatString: #,0
+		lineageTag: 92ee4a26-9a96-52a0-b9eb-e4f0f01c5b8c
+		summarizeBy: none
+		sourceColumn: peak_mw
+
+	column forecast_peak_mw
+		dataType: double
+		formatString: #,0
+		lineageTag: 65b9def2-f728-5e30-a99d-b8b1b2e8a1d1
+		summarizeBy: none
+		sourceColumn: forecast_peak_mw
+
+	column start_real
+		dataType: int64
+		formatString: #,0
+		lineageTag: ee679ab8-065c-5670-8c0a-ac19c0ee4cfe
+		summarizeBy: none
+		sourceColumn: start_real
+
+	column start_naive
+		dataType: int64
+		formatString: #,0
+		lineageTag: 779effdf-f771-5996-b0f1-385252185be0
+		summarizeBy: none
+		sourceColumn: start_naive
+
+	column season
+		dataType: string
+		lineageTag: a46e0845-07f1-5dc6-8a85-f44d6000160b
+		summarizeBy: none
+		sourceColumn: season
+
+	column best_real
+		dataType: string
+		lineageTag: 8dadf714-5ce2-5f85-879b-48e264620063
+		summarizeBy: none
+		sourceColumn: best_real
+
+	column best_naive
+		dataType: string
+		lineageTag: c2a723ff-0953-53cd-83f8-1010bff12737
+		summarizeBy: none
+		sourceColumn: best_naive
+
+	column month_sort
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 06e0424c-7b8f-56e9-8eb7-2409ff9d7c2f
+		summarizeBy: none
+		sourceColumn: month_sort
+
+	column Month
+		dataType: string
+		lineageTag: fa2095be-995d-52c0-8edf-5cd36fc0a7e3
+		summarizeBy: none
+		sourceColumn: Month
+		sortByColumn: month_sort
+
+	partition Days = m
+		mode: import
+		source =
+				let
+				    LastDay = List.Max(HalfHours[date]),
+				    BestStart = (rows as table, value as function) as number =>
+				        let
+				            ByHour = List.Transform({0..23}, (h) => List.Average(List.Transform(Table.ToRecords(Table.SelectRows(rows, each [hour] = h)), value))),
+				            Windows = List.Transform({0..21}, (s) => ByHour{s} + ByHour{s + 1} + ByHour{s + 2})
+				        in
+				            List.PositionOf(Windows, List.Min(Windows)),
+				    Describe = (rows as table) as record =>
+				        let
+				            Received = List.Count(List.Select(rows[demand_mw], each _ <> null)),
+				            Different = List.Count(List.Distinct(rows[clock])),
+				            State = if Received = 48 and Different = 48 and List.NonNullCount(rows[renewable_mw]) = 48 and List.NonNullCount(rows[forecast_mw]) = 48 then "OK"
+				                else if rows[date]{0} = LastDay then "Day in progress"
+				                else if Table.RowCount(rows) > Different then "Clock change: same time twice"
+				                else "Values missing"
+				        in
+				            [status = State, received = Received, nature = rows[nature]{0},
+				             peak_mw = List.Max(rows[demand_mw]), forecast_peak_mw = List.Max(rows[forecast_mw]),
+				             start_real = if State = "OK" then BestStart(rows, (r) => r[demand_mw] - r[renewable_mw]) else null,
+				             start_naive = if State = "OK" then BestStart(rows, (r) => r[demand_mw]) else null],
+				    Grouped = Table.Group(HalfHours, {"date"}, {{"d", Describe, type record}}),
+				    Open = Table.ExpandRecordColumn(Grouped, "d", {"status", "received", "nature", "peak_mw", "forecast_peak_mw", "start_real", "start_naive"}),
+				    Season = Table.AddColumn(Open, "season", each if Date.Month([date]) >= 4 and Date.Month([date]) <= 9 then "April to September" else "October to March"),
+				    Part = (start) => if start = null then null else if start >= 10 and start <= 16 then "Afternoon" else if start <= 6 or start >= 22 then "Night" else "Other",
+				    Real = Table.AddColumn(Season, "best_real", each Part([start_real])),
+				    Naive = Table.AddColumn(Real, "best_naive", each Part([start_naive])),
+				    MonthSort = Table.AddColumn(Naive, "month_sort", each Date.Year([date]) * 100 + Date.Month([date])),
+				    MonthName = Table.AddColumn(MonthSort, "Month", each Date.ToText([date], [Format = "MMM yyyy", Culture = "en-US"])),
+				    Result = Table.TransformColumnTypes(MonthName, {{"date", type date}, {"status", type text}, {"received", Int64.Type}, {"nature", type text}, {"peak_mw", type number}, {"forecast_peak_mw", type number}, {"start_real", Int64.Type}, {"start_naive", Int64.Type}, {"season", type text}, {"best_real", type text}, {"best_naive", type text}, {"month_sort", Int64.Type}, {"Month", type text}})
+				in
+				    Result

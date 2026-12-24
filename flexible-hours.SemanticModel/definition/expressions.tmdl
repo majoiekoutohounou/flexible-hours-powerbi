@@ -1,0 +1,41 @@
+/// First moment to load, in UTC. This is midnight on 1 January 2025 in Paris.
+expression StartUtc = "2024-12-31T23:00:00Z" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 48c39950-e6e0-588b-89d8-684d700368b3
+
+	annotation PBI_ResultType = Text
+
+expression HalfHours =
+		let
+		    Load = (dataset as text) as table =>
+		        let
+		            Raw = Csv.Document(
+		                Web.Contents("https://odre.opendatasoft.com", [
+		                    RelativePath = "api/explore/v2.1/catalog/datasets/" & dataset & "/exports/csv",
+		                    Query = [
+		                        select = "date_heure,nature,consommation,prevision_j1,solaire,eolien,taux_co2",
+		                        where = "date_heure >= """ & StartUtc & """",
+		                        order_by = "date_heure",
+		                        timezone = "Europe/Paris",
+		                        delimiter = ","]]),
+		                [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+		            Named = Table.PromoteHeaders(Raw, [PromoteAllScalars = true])
+		        in
+		            Named,
+		    Both = Table.Combine({Load("eco2mix-national-cons-def"), Load("eco2mix-national-tr")}),
+		    Kept = Table.SelectRows(Both, each List.Contains({"00", "30"}, Text.Middle([date_heure], 14, 2))),
+		    ToNumber = (value) => if value = null or value = "" then null else Number.FromText(value, "en-US"),
+		    Rows = List.Transform(Table.ToRecords(Kept), (r) => [
+		        date = Date.FromText(Text.Start(r[date_heure], 10), [Format = "yyyy-MM-dd", Culture = "en-US"]),
+		        hour = Number.FromText(Text.Middle(r[date_heure], 11, 2)),
+		        clock = Text.Middle(r[date_heure], 11, 5),
+		        nature = if Text.Contains(r[nature], "temps") then "Live" else "Verified",
+		        demand_mw = ToNumber(r[consommation]),
+		        forecast_mw = ToNumber(r[prevision_j1]),
+		        renewable_mw = try ToNumber(r[solaire]) + ToNumber(r[eolien]) otherwise null,
+		        co2_g = ToNumber(r[taux_co2])]),
+		    Result = Table.FromRecords(Rows, type table [date = date, hour = Int64.Type, clock = text, nature = text, demand_mw = number, forecast_mw = number, renewable_mw = number, co2_g = number])
+		in
+		    Table.Buffer(Result)
+	lineageTag: d1e4e12c-8b68-5b24-bd5f-d1eb4d719187
+
+	annotation PBI_ResultType = Table
